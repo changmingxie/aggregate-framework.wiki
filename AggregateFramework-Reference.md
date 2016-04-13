@@ -17,20 +17,20 @@
      在示例里，将阐述两个业务流程，一个是下订单流程，另一个是第三方支付通知支付成功流程。
      下订单过程为：创建Order聚合对象，创建后将发布OrderPlaced事件，PaymentHandler接受OrderPlaced事件，并为创建的Order聚合对象产生一个Payment。下面是流程的序列图。
      第三方支付通知支付成功过程为：根据支付订单号获取Payment, 更新Payment为Confirmed状态，更新状态后将发布PaymentConfirmed事件，OrderHandler接受PaymentConfirmed事件，并将对应的Order更新为confirm状态。下面是流程的序列图。
-1. 定义Aggregate类
+### 1. 定义Aggregate类
      聚合根类继承AbstractAggregateRoot抽象类，聚合实体类继承AbstractDomainObject抽象类，聚合根引用聚合实体，聚合根和聚合实体的关系可以是1:0..1或是1：0..*。为简化实现，AggregateFramework里提供了对AbstractAggregateRoot和AbstractDomainObject的缺省实现类，分别为AbstractSimpleAggregateRoot类和AbstractSimpleDomainObject类。
      示例中，Order和Payment是聚合根，继承AbstractSimpleAggregateRoot类，Order和Payment都提供confirm方法以改变对象的状态。OrderLine是Order聚合对象里的实体, Order与OrderLine是一对多的关系，Order.orderLines实现关联多个OrderLine，同时OrderLine.order反向关联一个Order。
-2. 注册Domain Event
+### 2. 注册Domain Event
      当领域对象的状态改变后，可注册Domain Event。在AbstractAggregateRoot里提供了apply方法用于注册Domain Event。
      在示例中，在Order的confirm方法里，改变了Order的状态后，调用apply方法注册一个OrderPlacedEvent事件, 在Payment的confirm方法里，改变了Payment的状态后，调用apply方法注册一个PaymentConfirmedEvent事件。
-3. 定义Repository
+### 3. 定义Repository
      每个聚合根对应一个Repository。聚合根的Repository类继承AbstractAggregateRepository类。通常应用系统使用DAO模式进行数据访问，每个实体类对应一个DAO,AggregateFramework提供了另外的抽象类TraversalAggregateRepository类和DaoAwareAggregateRepository类以支持实体类底层使用DAO模式进行数据访问。
      在示例中，OrderRepository和PaymentRepository继承DaoAwareAggregateRepository。使用OrderRepository和PaymentRepository进行数据访问操作时，AggregateFramework将CRUD操作委派给聚合里实体的DAO类进行数据访问。定义DAO将在下面介绍。
-4. 定义DAO
+### 4. 定义DAO
      AggregateFramework为DAO模式提供了支持, 下图为DAO类结构图。每个领域实体对应一个DAO类，聚合根对应的DAO类继承AggregateRootDao或是CollectiveAggregateRootDao，聚合里的实体类对应的DAO继承DomainObjectDao或CollectiveDomainObjectDao。 推荐使用CollectiveAggregateRootDao和CollectiveDomainObjectDao,相比另外两个DAO增加了insertAll,updateAll,deleteAll和findByIds集合操作方法以实现对实体对象的批量CRUD操作。
   示例中，OrderDao和PaymentDao接口类继承了CollectiveAggregateRootDao类，OrderLineDao接口类继承CollectiveDomainObjectDao类。示例使用mybatis的MapperFactoryBean自动生成DAO接口类的实例。
-5. 定义事件处理方法
+### 5. 定义事件处理方法
        领域实体当状态发生了改变后会发出Domain Event。使用@EventHandler在Spring容器管理的类的方法上来声明领域事件处理方法，方法参数需有一个为Domain Event类型的参数以表明领域事件处理方法处理这个Domain Event。@EventHandler里有两个属性，一个是asynchronize, 默认是false, 表示事件处理方法将和对领域实体的更改在同一个线程中执行，如果设置为true, 则表示事件处理方法和对领域实体操作在不同线程执行，即异步执行。另一个属性是postAfterTransaction, 当使用TransactionManager管理事务时有效，默认是false, 表示事件处理方法和对领域实体的更改操作在同一个事务中，如果是true, 则事件处理方法将在对领域实体更改操作结束后执行。
 	PaymentHandler和OrderHandler类定义了事件处理方法。
-6. 设置重试策略
+### 6. 设置重试策略
 	与@EventHandler配合使用还有一个注解@Retryable, 类似于spring-retry，该注解用来设置事件处理方法的重试策略, 比如重试次数，对哪些异常进行重试，对哪些异常不重试，重试间隔。
