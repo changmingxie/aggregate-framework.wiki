@@ -32,5 +32,4 @@
 ### 5. 定义事件处理方法
        领域实体当状态发生了改变后会发出Domain Event。使用@EventHandler在Spring容器管理的类的方法上来声明领域事件处理方法，方法参数需有一个为Domain Event类型的参数以表明领域事件处理方法处理这个Domain Event。@EventHandler里有两个属性，一个是asynchronize, 默认是false, 表示事件处理方法将和对领域实体的更改在同一个线程中执行，如果设置为true, 则表示事件处理方法和对领域实体操作在不同线程执行，即异步执行。另一个属性是postAfterTransaction, 当使用TransactionManager管理事务时有效，默认是false, 表示事件处理方法和对领域实体的更改操作在同一个事务中，如果是true, 则事件处理方法将在对领域实体更改操作结束后执行。
 	PaymentHandler和OrderHandler类定义了事件处理方法。
-### 6. 设置重试策略
-	与@EventHandler配合使用还有一个注解@Retryable, 类似于spring-retry，该注解用来设置事件处理方法的重试策略, 比如重试次数，对哪些异常进行重试，对哪些异常不重试，重试间隔。
+
